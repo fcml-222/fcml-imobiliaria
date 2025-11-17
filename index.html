@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>FCML Negócios Imobiliários — Gestão de Imóveis (Venda e Aluguel)</title>
+  <meta name="description" content="Site editável de negócios imobiliários para cadastrar, gerenciar e divulgar imóveis de venda e aluguel. FCML Negócios Imobiliários." />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    /* Suporte a truncamento de descrição expandível */
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .smooth { transition: all .2s ease; }
+    .dropzone.dragover { outline: 2px dashed #22c55e; background: rgba(34,197,94,0.08); }
+  </style>
+</head>
+<body class="min-h-full bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/80 dark:bg-zinc-900/80 border-b border-zinc-200 dark:border-zinc-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <div id="logoMarca" class="h-9 px-3 rounded-lg bg-emerald-600 text-white inline-flex items-center justify-center font-black">FCML</div>
+        <div>
+          <h1 class="text-lg font-bold">FCML Negócios Imobiliários</h1>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">Gestão de imóveis — Venda e Aluguel</p>
+        </div>
+      </div>
+      <div class="flex-1" ></div>
+      <nav class="hidden sm:flex items-center gap-1">
+        <button data-view="catalogo" class="nav-btn rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800">Catálogo</button>
+        <button data-view="cadastro" class="nav-btn hidden rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin">Cadastrar Imóvel</button>
+        <button id="exportarBtn" class="rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin">Exportar</button>
+        <label class="rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer requires-admin">
+          Importar
+          <input id="importarInput" type="file" accept="application/json" class="hidden" />
+        </label>
+      </nav>
+      <div id="hdrContatos" class="hidden sm:flex items-center gap-2 mr-2">
+        <a id="hdrPhone" class="hidden rounded-md px-2 py-1 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800" target="_blank" rel="noopener">📞 <span id="hdrPhoneText"></span></a>
+        <a id="hdrWhats" class="hidden rounded-md px-2 py-1 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800" target="_blank" rel="noopener">💬 <span id="hdrWhatsText"></span></a>
+      </div>
+      <button id="adminBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Entrar no modo administrador" aria-label="Modo administrador">🔒 Admin</button>
+      <button id="senhaBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin" title="Definir/Alterar conta do administrador" aria-label="Conta do administrador">Conta Admin</button>
+      <button id="logoBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin" title="Personalizar logotipo" aria-label="Personalizar logotipo">Logo</button>
+      <button id="contatoBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin" title="Personalizar contatos" aria-label="Personalizar contatos">Contato</button>
+      <button id="temaToggle" class="ml-1 rounded-md p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Alternar tema" aria-label="Alternar tema">
+        <span id="temaIcon">🌙</span>
+      </button>
+      <button id="atualizarBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 requires-admin" title="Recarregar sem cache" aria-label="Recarregar sem cache">Atualizar</button>
+      <button id="resetarBtn" class="ml-1 rounded-md px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 border border-red-200 dark:border-red-900/50 requires-admin" title="Limpar dados locais e recarregar" aria-label="Limpar dados locais e recarregar">Resetar</button>
+    </div>
+  </header>
+
+  <!-- Modal Conta Administrador -->
+  <div id="modalSenha" class="hidden fixed inset-0 z-50 items-center justify-center">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative z-10 w-full max-w-sm mx-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+      <h3 class="text-lg font-bold mb-1">Conta do Administrador</h3>
+      <p class="text-xs text-zinc-500 mb-4">Defina o login e a senha (até 6 caracteres alfanuméricos).
+        Você também pode personalizar o logotipo em "Logo".</p>
+      <div class="space-y-2">
+        <div>
+          <label for="adminLogin" class="text-xs text-zinc-500">Login</label>
+          <input id="adminLogin" type="text" maxlength="6" placeholder="Ex.: admin" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="novaSenha" class="text-xs text-zinc-500">Nova senha</label>
+          <input id="novaSenha" type="password" maxlength="6" placeholder="Digite a nova senha" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="confirmaSenha" class="text-xs text-zinc-500">Confirmar senha</label>
+          <input id="confirmaSenha" type="password" maxlength="6" placeholder="Repita a nova senha" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+        <p id="senhaErro" class="hidden text-xs text-red-600"></p>
+      </div>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="cancelarSenha" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancelar</button>
+        <button id="salvarSenha" class="rounded-md px-4 py-2 bg-emerald-600 text-white text-sm hover:bg-emerald-700">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Barra de Ações e Filtros -->
+    <section id="filtrosBar" class="space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <button data-finalidade="todos" class="finalidade-tab px-3 py-2 text-sm bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800">Todos</button>
+          <button data-finalidade="venda" class="finalidade-tab px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">Venda</button>
+          <button data-finalidade="aluguel" class="finalidade-tab px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">Aluguel</button>
+        </div>
+        <div class="relative flex-1 min-w-[220px] max-w-xl">
+          <input id="busca" type="search" placeholder="Buscar por título, bairro, cidade..." class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-10 py-2 text-sm outline-none focus:ring-2 ring-emerald-400" />
+          <div class="absolute inset-y-0 left-2 flex items-center pointer-events-none">🔎</div>
+          <button id="limparBusca" class="absolute inset-y-0 right-2 px-2 text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200">Limpar</button>
+        </div>
+        <button data-view="cadastro" class="nav-btn rounded-md px-4 py-2 bg-emerald-600 text-white text-sm hover:bg-emerald-700 requires-admin">+ Adicionar Imóvel</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <select id="cidadeFiltro" class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+          <option value="">Todas as cidades</option>
+        </select>
+        <div class="flex items-center gap-2">
+          <input id="precoMin" type="number" min="0" step="100" placeholder="Preço min" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+          <span class="text-xs text-zinc-500">—</span>
+          <input id="precoMax" type="number" min="0" step="100" placeholder="Preço máx" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+        <select id="quartosFiltro" class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+          <option value="0">Quartos (qualquer)</option>
+          <option value="1">1+</option>
+          <option value="2">2+</option>
+          <option value="3">3+</option>
+          <option value="4">4+</option>
+        </select>
+        <select id="ordenar" class="rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+          <option value="recentes">Mais recentes</option>
+          <option value="preco_cresc">Preço: menor → maior</option>
+          <option value="preco_decresc">Preço: maior → menor</option>
+          <option value="quartos">Mais quartos</option>
+        </select>
+        <button id="limparFiltros" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Limpar filtros</button>
+      </div>
+    </section>
+
+    <!-- Catálogo -->
+    <section id="catalogoView" class="mt-6">
+      <div id="statsBar" class="mb-4 text-sm text-zinc-600 dark:text-zinc-400"></div>
+      <div id="gridImoveis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="vazio" class="hidden rounded-lg border border-dashed border-zinc-300 dark:border-zinc-800 p-10 text-center text-zinc-600 dark:text-zinc-400">
+        Nenhum imóvel encontrado. Ajuste os filtros ou cadastre um novo.
+      </div>
+    </section>
+
+    <!-- Cadastro/Editar -->
+    <section id="cadastroView" class="hidden mt-6">
+      <div class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+          <div>
+            <h2 id="formTitulo" class="text-lg font-bold">Cadastrar Imóvel</h2>
+            <p class="text-xs text-zinc-500">Preencha os campos para publicar seu imóvel no catálogo.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="cancelarCadastro" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancelar</button>
+            <button form="formImovel" type="submit" class="rounded-md px-4 py-2 bg-emerald-600 text-white text-sm hover:bg-emerald-700">Salvar</button>
+          </div>
+        </div>
+        <form id="formImovel" class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6" autocomplete="off">
+          <input type="hidden" id="imovelId" />
+          <div class="lg:col-span-3">
+            <div class="rounded-md bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 p-3 flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+              <label class="text-xs text-zinc-500 sm:w-40">Editar imóvel existente</label>
+              <select id="selecionarExistente" class="flex-1 min-w-[220px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+                <option value="">Novo imóvel</option>
+              </select>
+              <div class="flex items-center gap-2">
+                <input id="buscarPorId" type="text" placeholder="ou cole o ID" class="w-44 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+                <button id="carregarPorId" type="button" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Carregar</button>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-2 space-y-5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="text-xs text-zinc-500">Finalidade</label>
+                <select id="finalidade" required class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+                  <option value="venda">Venda</option>
+                  <option value="aluguel">Aluguel</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Tipo</label>
+                <select id="tipo" required class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+                  <option>Apartamento</option>
+                  <option>Casa</option>
+                  <option>Terreno</option>
+                  <option>Sala Comercial</option>
+                  <option>Studio</option>
+                  <option>Outro</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Preço (R$)</label>
+                <input id="preco" type="number" min="0" step="100" required class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Destaque</label>
+                <select id="destaque" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+                  <option value="nao">Não</option>
+                  <option value="sim">Sim</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs text-zinc-500">Título</label>
+                <input id="titulo" type="text" maxlength="120" placeholder="Ex.: Apartamento moderno no centro" required class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Metragem (m²)</label>
+                <input id="metragem" type="number" min="0" step="1" placeholder="Ex.: 75" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="text-xs text-zinc-500">Quartos</label>
+                <input id="quartos" type="number" min="0" step="1" value="2" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Banheiros</label>
+                <input id="banheiros" type="number" min="0" step="1" value="1" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Vagas</label>
+                <input id="vagas" type="number" min="0" step="1" value="1" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Condomínio (R$)</label>
+                <input id="condominio" type="number" min="0" step="10" placeholder="Opcional" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs text-zinc-500">Cidade</label>
+                <input id="cidade" type="text" required class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Bairro</label>
+                <input id="bairro" type="text" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Endereço</label>
+                <input id="endereco" type="text" placeholder="Rua, número..." class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs text-zinc-500">Descrição</label>
+              <textarea id="descricao" rows="5" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" placeholder="Destaque os diferenciais, proximidades, estado de conservação, etc."></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs text-zinc-500">Contato (Telefone)</label>
+                <input id="telefone" type="tel" placeholder="(xx) xxxxx-xxxx" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="text-xs text-zinc-500">Contato (Email)</label>
+                <input id="email" type="email" placeholder="contato@exemplo.com" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="text-xs text-zinc-500">Vídeos (YouTube)</label>
+              <textarea id="videos" rows="3" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" placeholder="Cole um link por linha (ex.: https://youtu.be/XXXXX ou https://www.youtube.com/watch?v=XXXXX)"></textarea>
+              <p class="mt-1 text-[11px] text-zinc-500">Opcional. Aceita múltiplos links; um por linha.</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label class="text-xs text-zinc-500">Fotos do imóvel</label>
+              <div id="dropFotos" class="dropzone rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 p-4 text-sm text-zinc-600 dark:text-zinc-400 flex flex-col items-center justify-center gap-2">
+                <div>Arraste e solte imagens aqui ou</div>
+                <div class="flex items-center gap-2">
+                  <input id="fileFotos" type="file" accept="image/*" multiple class="hidden" />
+                  <button id="selecionarFotos" type="button" class="rounded-md px-3 py-2 bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-xs">Selecionar arquivos</button>
+                  <button id="addUrlBtn" type="button" class="rounded-md px-3 py-2 border border-zinc-200 dark:border-zinc-800 text-xs">Adicionar por URL</button>
+                </div>
+                <div class="text-[11px] text-zinc-500">Formatos: JPG/PNG/WebP. Máx ~5MB cada.</div>
+              </div>
+              <div id="previewFotos" class="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2"></div>
+            </div>
+
+            <div class="rounded-md bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 p-3 text-xs text-emerald-800 dark:text-emerald-200">
+              Dica: você pode editar qualquer imóvel a qualquer momento. As alterações são salvas automaticamente no seu navegador.
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-10 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400">
+    © <span id="anoAtual"></span> FCML Negócios Imobiliários. Dados armazenados localmente no seu navegador.
+  </footer>
+
+  <!-- Toast notifications -->
+  <div id="toast" class="hidden fixed z-[60] bottom-4 left-1/2 -translate-x-1/2 rounded-lg px-4 py-2 text-sm text-white bg-zinc-900 shadow-lg"></div>
+
+  <!-- Modal Logo -->
+  <div id="modalLogo" class="hidden fixed inset-0 z-50 items-center justify-center">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative z-10 w-full max-w-md mx-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+      <h3 class="text-lg font-bold mb-1">Personalizar Logotipo</h3>
+      <p class="text-xs text-zinc-500 mb-4">Apenas o administrador pode alterar o logotipo. Escolha usar texto ou imagem.</p>
+      <div class="space-y-3 text-sm">
+        <div class="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+          <button id="logoModoTexto" class="px-3 py-2 text-sm bg-emerald-50 dark:bg-emerald-900/20">Texto</button>
+          <button id="logoModoImagem" class="px-3 py-2 text-sm">Imagem</button>
+        </div>
+
+        <div id="logoTextoWrap" class="space-y-2">
+          <div>
+            <label class="text-xs text-zinc-500">Texto do logotipo</label>
+            <input id="logoTexto" maxlength="20" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" placeholder="Ex.: FCML" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-zinc-500">Cor de fundo</label>
+              <input id="logoBg" type="color" class="w-full h-9 rounded-md border border-zinc-200 dark:border-zinc-800" value="#059669" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-500">Cor do texto</label>
+              <input id="logoFg" type="color" class="w-full h-9 rounded-md border border-zinc-200 dark:border-zinc-800" value="#ffffff" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-xs text-zinc-500">Raio da borda</label>
+              <input id="logoRadius" type="range" min="0" max="24" value="8" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-500">Padding X</label>
+              <input id="logoPadX" type="range" min="4" max="24" value="12" />
+            </div>
+            <div>
+              <label class="text-xs text-zinc-500">Tamanho da fonte</label>
+              <input id="logoFont" type="range" min="12" max="24" value="16" />
+            </div>
+          </div>
+        </div>
+
+        <div id="logoImagemWrap" class="space-y-2 hidden">
+          <div class="dropzone rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-700 p-3 text-xs text-zinc-600 dark:text-zinc-400 flex flex-col items-center gap-2">
+            <input id="logoFile" type="file" accept="image/*" class="hidden" />
+            <button id="logoSelect" type="button" class="rounded-md px-3 py-2 border border-zinc-200 dark:border-zinc-800">Selecionar arquivo</button>
+            <button id="logoUrlBtn" type="button" class="rounded-md px-3 py-2 border border-zinc-200 dark:border-zinc-800">Adicionar por URL</button>
+            <div id="logoPreviewWrap" class="w-full">
+              <img id="logoPreview" class="mt-2 max-h-20 mx-auto" alt="Pré-visualização do logotipo" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-zinc-500">Raio da borda</label>
+            <input id="logoImgRadius" type="range" min="0" max="24" value="8" />
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="cancelarLogo" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancelar</button>
+        <button id="salvarLogo" class="rounded-md px-4 py-2 bg-emerald-600 text-white text-sm hover:bg-emerald-700">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Contatos -->
+  <div id="modalContato" class="hidden fixed inset-0 z-50 items-center justify-center">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative z-10 w-full max-w-md mx-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
+      <h3 class="text-lg font-bold mb-1">Personalizar Contatos</h3>
+      <p class="text-xs text-zinc-500 mb-4">Defina telefone e WhatsApp exibidos no cabeçalho.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-zinc-500">Telefone</label>
+          <input id="contatoTelefone" type="tel" placeholder="(xx) xxxxx-xxxx" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-zinc-500">WhatsApp</label>
+          <input id="contatoWhats" type="tel" placeholder="(xx) xxxxx-xxxx" class="w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="cancelarContato" class="rounded-md px-3 py-2 text-sm border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800">Cancelar</button>
+        <button id="salvarContato" class="rounded-md px-4 py-2 bg-emerald-600 text-white text-sm hover:bg-emerald-700">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <template id="cardTemplate">
+    <article class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden smooth group">
+      <div class="relative h-44 bg-zinc-100 dark:bg-zinc-800">
+        <img class="w-full h-full object-cover" alt="Foto do imóvel" />
+        <div class="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium" data-badge></div>
+        <button class="absolute top-2 right-2 rounded-full bg-white/90 dark:bg-zinc-900/90 px-2 py-1 text-[11px]" data-destaque-btn title="Alternar destaque">★</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-semibold leading-tight" data-titulo></h3>
+          <div class="text-right">
+            <div class="text-emerald-600 dark:text-emerald-400 font-bold" data-preco></div>
+            <div class="text-[11px] text-zinc-500" data-local></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1 text-[11px] text-zinc-600">
+          <span data-quartos class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800"></span>
+          <span data-banheiros class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800"></span>
+          <span data-vagas class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800"></span>
+          <span data-metragem class="px-2 py-1 rounded bg-zinc-100 dark:bg-zinc-800"></span>
+        </div>
+        <p class="text-sm text-zinc-700 dark:text-zinc-300 line-clamp-3" data-descricao></p>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <div class="text-[11px] text-zinc-500" data-data></div>
+          <div class="flex items-center gap-2">
+            <button class="px-3 py-1 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800" data-detalhes>Detalhes</button>
+            <button class="px-3 py-1 text-xs rounded-md bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" data-editar>Editar</button>
+            <button class="px-3 py-1 text-xs rounded-md border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:hover:bg-red-900/20" data-excluir>Excluir</button>
+          </div>
+        </div>
+        <div class="detalhes hidden pt-3 border-t border-zinc-200 dark:border-zinc-800">
+          <div class="grid grid-cols-3 gap-2 mb-3" data-galeria></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3" data-videos></div>
+          <div class="text-xs text-zinc-600 dark:text-zinc-300" data-contatos></div>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <template id="fotoThumbTemplate">
+    <div class="relative group">
+      <img class="w-full h-24 object-cover rounded-md border border-zinc-200 dark:border-zinc-800" />
+      <button type="button" class="absolute top-1 right-1 rounded-full bg-white/90 dark:bg-zinc-900/90 text-[10px] px-1" title="Remover">✕</button>
+    </div>
+  </template>
+
+  <!-- Lightbox viewer -->
+  <div id="lightbox" class="hidden fixed inset-0 z-[70] items-center justify-center">
+    <div id="lbBg" class="absolute inset-0 bg-black/80"></div>
+    <button id="lbClose" class="absolute top-4 right-4 rounded-full bg-white/90 dark:bg-zinc-900/90 text-2xl leading-none w-10 h-10 flex items-center justify-center" title="Fechar">✕</button>
+    <button id="lbPrev" class="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 rounded-full bg-white/90 dark:bg-zinc-900/90 w-10 h-10 text-2xl flex items-center justify-center" title="Anterior">‹</button>
+    <button id="lbNext" class="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 rounded-full bg-white/90 dark:bg-zinc-900/90 w-10 h-10 text-2xl flex items-center justify-center" title="Próxima">›</button>
+    <div class="relative z-10 max-w-5xl mx-auto px-4">
+      <img id="lbImg" class="max-h-[80vh] w-full object-contain rounded-lg shadow-2xl" alt="Visualização da imagem" />
+      <div id="lbCaption" class="mt-2 text-center text-xs text-white/80"></div>
+    </div>
+  </div>
+
+  <script>
+    // Utilidades
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+    const uuid = () => (crypto?.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2));
+    const formatBRL = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(n || 0);
+    const debounce = (fn, t=250) => { let id; return (...a) => { clearTimeout(id); id = setTimeout(() => fn(...a), t); } };
+    const LOGO_KEY = 'fcml_logo_v1'; // Armazena config do logotipo
+    const CONTATOS_KEY = 'fcml_contatos_v1';
+
+    // Util: vídeos (suporta diversos formatos e fornece fallback)
+    function extrairYouTubeId(url){
+      if (!url) return '';
+      const raw = String(url).trim();
+      try {
+        const u = new URL(raw);
+        const host = u.hostname.replace(/^www\./,'');
+        // Suporta domínios comuns do YouTube
+        const isYouTube = /(youtube\.com|youtube-nocookie\.com|m\.youtube\.com)$/.test(host);
+        const isShort = host.includes('youtu.be');
+        if (isShort) {
+          // youtu.be/ID?param=...
+          const p = u.pathname.split('/').filter(Boolean);
+          return p[0] || '';
+        }
+        if (isYouTube) {
+          const path = u.pathname;
+          if (path.startsWith('/watch')) return u.searchParams.get('v') || '';
+          if (path.startsWith('/embed/')) return path.split('/')[2] || '';
+          if (path.startsWith('/shorts/')) return path.split('/')[2] || '';
+        }
+      } catch {}
+      // fallback simples (caso cole apenas o ID)
+      if (/^[A-Za-z0-9_-]{6,}$/.test(raw)) return raw;
+      return '';
+    }
+    function parseVideos(text){
+      return (text||'')
+        .split(/\r?\n+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => {
+          const id = extrairYouTubeId(s);
+          // Normaliza URLs válidas; mantém links não reconhecidos como fallback clicável
+          return id ? `https://www.youtube.com/watch?v=${id}` : s;
+        });
+    }
+    // Estado
+    const state = {
+      imoveis: [],
+      filtros: { finalidade: 'todos', busca: '', cidade: '', min: '', max: '', quartos: 0, ordenar: 'recentes' },
+      view: 'catalogo',
+      fotosForm: [], // dataURLs temporárias para o formulário
+      admin: false
+    };
+
+    // Persistência
+    const STORAGE_KEY = 'fcml_imoveis_v1';
+    const OLD_STORAGE_KEY = 'imobione_imoveis_v1';
+    const ADMIN_HASH_KEY = 'fcml_admin_hash_v1';
+    const ADMIN_USER_KEY = 'fcml_admin_user_v1';
+    const LOGO_EL = document.getElementById('logoMarca');
+
+    const load = () => {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const legacy = localStorage.getItem(OLD_STORAGE_KEY);
+          if (legacy) {
+            localStorage.setItem(STORAGE_KEY, legacy);
+            raw = legacy;
+          } else {
+            return [];
+          }
+        }
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return [];
+        return arr;
+      } catch { return [] }
+    }
+    function showToast(msg, type='ok'){
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.remove('bg-zinc-900','bg-red-600','bg-emerald-600');
+      el.classList.add(type === 'error' ? 'bg-red-600' : (type === 'ok' ? 'bg-emerald-600' : 'bg-zinc-900'));
+      setTimeout(() => { el.classList.add('hidden'); }, 2500);
+    }
+    function safeSave(){
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.imoveis));
+        return true;
+      } catch (err) {
+        console.error('Falha ao salvar:', err);
+        alert('Não foi possível salvar. Tente remover algumas fotos ou itens (o navegador pode ter atingido o limite).');
+        showToast('Erro ao salvar. Verifique o tamanho das imagens.', 'error');
+        return false;
+      }
+    }
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state.imoveis));
+
+    // Tema
+    const temaToggle = $('#temaToggle');
+    const temaIcon = $('#temaIcon');
+    const setTema = (mode) => {
+      const root = document.documentElement;
+      if (mode === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+      temaIcon.textContent = root.classList.contains('dark') ? '☀️' : '🌙';
+      localStorage.setItem('fcml_tema', root.classList.contains('dark') ? 'dark' : 'light');
+    }
+    setTema(localStorage.getItem('fcml_tema') || localStorage.getItem('imobione_tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    temaToggle.addEventListener('click', () => setTema(document.documentElement.classList.contains('dark') ? 'light' : 'dark'));
+
+    // Admin: hash util
+    async function sha256Hex(str){
+      const enc = new TextEncoder().encode(str);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    async function ensureDefaultAdminHash(){
+      if (!localStorage.getItem(ADMIN_HASH_KEY)){
+        const def = await sha256Hex('admin');
+        localStorage.setItem(ADMIN_HASH_KEY, def);
+      }
+      if (!localStorage.getItem(ADMIN_USER_KEY)){
+        localStorage.setItem(ADMIN_USER_KEY, 'admin');
+      }
+    }
+
+    // Dados iniciais (seed) se vazio
+    function seedIfEmpty() {
+      if (state.imoveis.length) return;
+      const agora = Date.now();
+      state.imoveis = [
+        {
+          id: uuid(), finalidade: 'venda', tipo: 'Apartamento', titulo: 'Apartamento moderno no centro',
+          preco: 650000, destaque: true, metragem: 78, quartos: 2, banheiros: 2, vagas: 1,
+          cidade: 'São Paulo', bairro: 'Consolação', endereco: 'Rua Bela Cintra, 123',
+          descricao: 'Apartamento arejado, reformado, próximo ao metrô e comércio local. Condomínio com lazer completo.',
+          condominio: 950, telefone: '(11) 99999-9999', email: 'contato@fcmlimobiliaria.com',
+          fotos: [
+            'https://images.unsplash.com/photo-1597047084897-51e81819a499?q=80&w=1200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?q=80&w=1200&auto=format&fit=crop'
+          ],
+          criadoEm: agora - 86400000 * 3, atualizadoEm: agora - 86400000 * 1
+        },
+        {
+          id: uuid(), finalidade: 'aluguel', tipo: 'Casa', titulo: 'Casa ampla com quintal',
+          preco: 3500, destaque: false, metragem: 120, quartos: 3, banheiros: 2, vagas: 2,
+          cidade: 'Curitiba', bairro: 'Batel', endereco: 'Av. Visconde de Guarapuava, 456',
+          descricao: 'Imóvel bem iluminado, com espaço externo e área gourmet. Ótima localização!',
+          condominio: 0, telefone: '(41) 98888-8888', email: 'aluguel@fcmlimobiliaria.com',
+          fotos: [
+            'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?q=80&w=1200&auto=format&fit=crop',
+            'https://images.unsplash.com/photo-1616594093126-02f34b40cc5f?q=80&w=1200&auto=format&fit=crop'
+          ],
+          criadoEm: agora - 86400000 * 10, atualizadoEm: agora - 86400000 * 2
+        }
+      ];
+      save();
+    }
+
+    // Views
+    const views = { catalogo: $('#catalogoView'), cadastro: $('#cadastroView') };
+    const navBtns = $$('.nav-btn, [data-view]');
+    function setView(v) {
+      if (v === 'cadastro' && !state.admin) { alert('Somente o administrador pode cadastrar ou editar imóveis.'); return; }
+      state.view = v;
+      for (const k in views) views[k].classList.toggle('hidden', k !== v);
+      document.getElementById('filtrosBar').classList.toggle('hidden', v !== 'catalogo');
+      $$('.nav-btn').forEach(btn => btn.classList.remove('bg-emerald-50', 'dark:bg-emerald-900/20'));
+      $$('.nav-btn').forEach(btn => { if (btn.dataset.view === v) btn.classList.add('bg-emerald-50','dark:bg-emerald-900/20'); });
+      if (v === 'cadastro') initFormNovo();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    navBtns.forEach(btn => btn.addEventListener('click', e => {
+      const v = e.currentTarget.dataset.view; if (v) setView(v);
+    }));
+
+    // Filtros
+    const finalidadeTabs = $$('.finalidade-tab');
+    finalidadeTabs.forEach(btn => btn.addEventListener('click', () => { state.filtros.finalidade = btn.dataset.finalidade; updateTabsUI(); render(); }));
+    function updateTabsUI(){
+      finalidadeTabs.forEach(b => b.classList.remove('bg-emerald-50','dark:bg-emerald-900/20','text-emerald-700'));
+      finalidadeTabs.forEach(b => { if (b.dataset.finalidade === state.filtros.finalidade) b.classList.add('bg-emerald-50','dark:bg-emerald-900/20','text-emerald-700'); });
+    }
+
+    const busca = $('#busca');
+    const limparBusca = $('#limparBusca');
+    busca.addEventListener('input', debounce(() => { state.filtros.busca = busca.value.trim(); render(); }));
+    limparBusca.addEventListener('click', () => { busca.value = ''; state.filtros.busca = ''; render(); });
+
+    const cidadeFiltro = $('#cidadeFiltro');
+    cidadeFiltro.addEventListener('change', () => { state.filtros.cidade = cidadeFiltro.value; render(); });
+
+    const precoMin = $('#precoMin');
+    const precoMax = $('#precoMax');
+    precoMin.addEventListener('input', debounce(() => { state.filtros.min = precoMin.value; render(); }));
+    precoMax.addEventListener('input', debounce(() => { state.filtros.max = precoMax.value; render(); }));
+
+    const quartosFiltro = $('#quartosFiltro');
+    quartosFiltro.addEventListener('change', () => { state.filtros.quartos = Number(quartosFiltro.value || 0); render(); });
+
+    const ordenar = $('#ordenar');
+    ordenar.addEventListener('change', () => { state.filtros.ordenar = ordenar.value; render(); });
+
+    $('#limparFiltros').addEventListener('click', () => { state.filtros = { finalidade: 'todos', busca: '', cidade: '', min: '', max: '', quartos: 0, ordenar: 'recentes'};
+      busca.value=''; cidadeFiltro.value=''; precoMin.value=''; precoMax.value=''; quartosFiltro.value='0'; ordenar.value='recentes'; updateTabsUI(); render();
+    });
+
+    // Renderização
+    const grid = $('#gridImoveis');
+    const vazio = $('#vazio');
+    const statsBar = $('#statsBar');
+
+    // Lightbox state
+    const lightbox = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const lbBg = document.getElementById('lbBg');
+    const lbClose = document.getElementById('lbClose');
+    const lbPrev = document.getElementById('lbPrev');
+    const lbNext = document.getElementById('lbNext');
+    const lbCaption = document.getElementById('lbCaption');
+    let lbList = [];
+    let lbIndex = 0;
+
+    function openLightbox(list, startIndex=0){
+      lbList = Array.isArray(list) ? list.filter(Boolean) : [];
+      if (!lbList.length) return;
+      lbIndex = Math.max(0, Math.min(startIndex, lbList.length-1));
+      updateLightbox();
+      lightbox.classList.remove('hidden');
+      lightbox.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+    function closeLightbox(){
+      lightbox.classList.add('hidden');
+      lightbox.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    }
+    function updateLightbox(){
+      const src = lbList[lbIndex];
+      lbImg.src = src;
+      lbCaption.textContent = `${lbIndex+1} / ${lbList.length}`;
+    }
+    function prevLightbox(){ if (!lbList.length) return; lbIndex = (lbIndex - 1 + lbList.length) % lbList.length; updateLightbox(); }
+    function nextLightbox(){ if (!lbList.length) return; lbIndex = (lbIndex + 1) % lbList.length; updateLightbox(); }
+
+    lbBg.addEventListener('click', closeLightbox);
+    lbClose.addEventListener('click', closeLightbox);
+    lbPrev.addEventListener('click', prevLightbox);
+    lbNext.addEventListener('click', nextLightbox);
+    document.addEventListener('keydown', (e) => {
+      if (lightbox.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') prevLightbox();
+      if (e.key === 'ArrowRight') nextLightbox();
+    });
+
+    function aplicarFiltros(arr){
+      const f = state.filtros;
+      let res = [...arr];
+      if (f.finalidade !== 'todos') res = res.filter(i => i.finalidade === f.finalidade);
+      if (f.busca) {
+        const b = f.busca.toLowerCase();
+        res = res.filter(i => [i.titulo, i.tipo, i.cidade, i.bairro, i.endereco, i.descricao].filter(Boolean).some(v => (v+'').toLowerCase().includes(b)));
+      }
+      if (f.cidade) res = res.filter(i => (i.cidade||'') === f.cidade);
+      const min = Number(f.min || 0); const max = Number(f.max || 0);
+      if (min) res = res.filter(i => i.preco >= min);
+      if (max) res = res.filter(i => i.preco <= max);
+      if (f.quartos) res = res.filter(i => (Number(i.quartos)||0) >= f.quartos);
+      switch (f.ordenar) {
+        case 'preco_cresc': res.sort((a,b)=>a.preco-b.preco); break;
+        case 'preco_decresc': res.sort((a,b)=>b.preco-a.preco); break;
+        case 'quartos': res.sort((a,b)=>(b.quartos||0)-(a.quartos||0)); break;
+        default: res.sort((a,b)=> (b.atualizadoEm||b.criadoEm||0)-(a.atualizadoEm||a.criadoEm||0));
+      }
+      // Destaques primeiro
+      res.sort((a,b) => (b.destaque?1:0)-(a.destaque?1:0));
+      return res;
+    }
+
+    function atualizarCidades(arr){
+      const s = new Set(arr.map(i => i.cidade).filter(Boolean));
+      const atual = cidadeFiltro.value;
+      cidadeFiltro.innerHTML = '<option value="">Todas as cidades</option>' + Array.from(s).sort().map(c => `<option>${c}</option>`).join('');
+      cidadeFiltro.value = atual || '';
+    }
+
+    function render(){
+      const filtrados = aplicarFiltros(state.imoveis);
+      atualizarCidades(state.imoveis);
+      statsBar.textContent = `${filtrados.length} imóvel(is) encontrado(s) • Total cadastrado: ${state.imoveis.length}`;
+      grid.innerHTML = '';
+      if (!filtrados.length) { vazio.classList.remove('hidden'); return; } else vazio.classList.add('hidden');
+      const tpl = $('#cardTemplate');
+      filtrados.forEach(im => {
+        const card = tpl.content.cloneNode(true);
+        const img = card.querySelector('img');
+        img.src = (im.fotos && im.fotos[0]) || 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?q=80&w=1200&auto=format&fit=crop';
+        img.classList.add('cursor-zoom-in');
+        img.addEventListener('click', () => openLightbox(im.fotos && im.fotos.length ? im.fotos : [img.src], 0));
+        const badge = card.querySelector('[data-badge]');
+        const venda = im.finalidade === 'venda';
+        badge.textContent = venda ? 'À venda' : 'Para aluguel';
+        badge.className = `absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium ${venda ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}`;
+        card.querySelector('[data-titulo]').textContent = im.titulo || `${im.tipo} ${im.bairro? ' • '+im.bairro: ''}`;
+        card.querySelector('[data-preco]').textContent = venda ? formatBRL(im.preco) : formatBRL(im.preco) + '/mês';
+        card.querySelector('[data-local]').textContent = [im.cidade, im.bairro].filter(Boolean).join(' • ');
+        card.querySelector('[data-quartos]').textContent = `${im.quartos||0} quarto(s)`;
+        card.querySelector('[data-banheiros]').textContent = `${im.banheiros||0} banheiro(s)`;
+        card.querySelector('[data-vagas]').textContent = `${im.vagas||0} vaga(s)`;
+        card.querySelector('[data-metragem]').textContent = im.metragem? `${im.metragem} m²` : 'Sem metragem';
+        card.querySelector('[data-descricao]').textContent = im.descricao || '';
+        const dt = new Date(im.atualizadoEm || im.criadoEm || Date.now());
+        card.querySelector('[data-data]').textContent = `Atualizado em ${dt.toLocaleDateString('pt-BR')}`;
+
+        // Destaque toggle
+        const destBtn = card.querySelector('[data-destaque-btn]');
+        if (!state.admin) {
+          destBtn.classList.add('hidden');
+        } else {
+          const setStar = () => { destBtn.textContent = im.destaque ? '★' : '☆'; };
+          setStar();
+          destBtn.addEventListener('click', () => { im.destaque = !im.destaque; im.atualizadoEm = Date.now(); if (!safeSave()) { im.destaque = !im.destaque; showToast('Erro ao salvar destaque', 'error'); } else { showToast('Destaque atualizado'); } render(); });
+        }
+
+        // Detalhes
+        const detBtn = card.querySelector('[data-detalhes]');
+        const detalhes = card.querySelector('.detalhes');
+        detBtn.addEventListener('click', () => { detalhes.classList.toggle('hidden'); if (!detalhes.classList.contains('hidden')) montarDetalhes(detalhes, im); });
+
+        // Editar
+        const editarBtn = card.querySelector('[data-editar]');
+        if (!state.admin) {
+          editarBtn.classList.add('hidden');
+        } else {
+          editarBtn.addEventListener('click', () => { setView('cadastro'); carregarNoFormulario(im); });
+        }
+
+        // Excluir
+        const excluirBtn = card.querySelector('[data-excluir]');
+        if (!state.admin) {
+          excluirBtn.classList.add('hidden');
+        } else {
+          excluirBtn.addEventListener('click', () => {
+            if (!confirm('Deseja excluir este imóvel?')) return;
+            const before = [...state.imoveis];
+            state.imoveis = state.imoveis.filter(x => x.id !== im.id);
+            if (!safeSave()) { state.imoveis = before; showToast('Erro ao excluir', 'error'); render(); return; }
+            showToast('Imóvel excluído');
+            render();
+          });
+        }
+
+        grid.appendChild(card);
+      });
+      updateAdminUI();
+    }
+
+    function montarDetalhes(container, im){
+      const gal = container.querySelector('[data-galeria]');
+      gal.innerHTML = '';
+      (im.fotos||[]).slice(0,6).forEach((src, idx) => {
+        const div = document.createElement('div');
+        div.className = 'h-20';
+        const i = document.createElement('img');
+        i.src = src; i.alt = 'Foto'; i.className = 'w-full h-full object-cover rounded-md border border-zinc-200 dark:border-zinc-800 cursor-zoom-in';
+        i.addEventListener('click', () => openLightbox(im.fotos||[], idx));
+        div.appendChild(i); gal.appendChild(div);
+      });
+
+      // Vídeos do YouTube
+      const videosWrap = container.querySelector('[data-videos]');
+      if (videosWrap) {
+        videosWrap.innerHTML = '';
+        const vids = Array.isArray(im.videos) ? im.videos : [];
+        vids.slice(0, 4).forEach(url => {
+          const id = extrairYouTubeId(url);
+          if (!id) return;
+          const item = document.createElement('div');
+          item.className = 'aspect-video rounded-md overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800';
+          item.innerHTML = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${id}" title="YouTube video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+          videosWrap.appendChild(item);
+        });
+      }
+
+      const contatos = container.querySelector('[data-contatos]');
+      const linhas = [];
+      if (im.telefone) linhas.push(`📞 ${im.telefone}`);
+      if (im.email) linhas.push(`✉️ ${im.email}`);
+      if (im.condominio) linhas.push(`Condomínio: ${formatBRL(im.condominio)}`);
+      if (im.endereco) linhas.push(`Endereço: ${im.endereco}`);
+      contatos.innerHTML = linhas.join(' • ');
+    }
+
+    // Formulário
+    const form = $('#formImovel');
+    const formTitulo = $('#formTitulo');
+    const cancelarCadastro = $('#cancelarCadastro');
+    cancelarCadastro.addEventListener('click', () => setView('catalogo'));
+
+    function initFormNovo(){
+      formTitulo.textContent = 'Cadastrar Imóvel';
+      form.reset();
+      $('#imovelId').value = '';
+      state.fotosForm = [];
+      $('#previewFotos').innerHTML = '';
+      $('#finalidade').value = 'venda';
+      $('#tipo').value = 'Apartamento';
+      $('#destaque').value = 'nao';
+      // limpar seleção/ID e popular lista de existentes
+      const sel = document.getElementById('selecionarExistente');
+      const idInp = document.getElementById('buscarPorId');
+      if (idInp) idInp.value = '';
+      if (typeof popularSelecionarExistente === 'function') popularSelecionarExistente();
+      if (sel) sel.value = '';
+    }
+
+    function carregarNoFormulario(im){
+      formTitulo.textContent = 'Editar Imóvel';
+      $('#imovelId').value = im.id;
+      $('#finalidade').value = im.finalidade;
+      $('#tipo').value = im.tipo;
+      $('#preco').value = im.preco;
+      $('#destaque').value = im.destaque ? 'sim' : 'nao';
+      $('#titulo').value = im.titulo || '';
+      $('#metragem').value = im.metragem || '';
+      $('#quartos').value = im.quartos || 0;
+      $('#banheiros').value = im.banheiros || 0;
+      $('#vagas').value = im.vagas || 0;
+      $('#condominio').value = im.condominio || '';
+      $('#cidade').value = im.cidade || '';
+      $('#bairro').value = im.bairro || '';
+      $('#endereco').value = im.endereco || '';
+      $('#descricao').value = im.descricao || '';
+      $('#telefone').value = im.telefone || '';
+      $('#email').value = im.email || '';
+      // vídeos
+      const vids = Array.isArray(im.videos) ? im.videos : [];
+      const textarea = document.getElementById('videos');
+      if (textarea) textarea.value = vids.join('\n');
+      state.fotosForm = [...(im.fotos || [])];
+      renderPreviewFotos();
+      // sincronizar seleção e ID no topo
+      const sel = document.getElementById('selecionarExistente');
+      const idInp = document.getElementById('buscarPorId');
+      if (sel) sel.value = im.id;
+      if (idInp) idInp.value = im.id;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.admin) { alert('Somente o administrador pode salvar imóveis.'); return; }
+      const data = {
+        id: $('#imovelId').value || uuid(),
+        finalidade: $('#finalidade').value,
+        tipo: $('#tipo').value,
+        preco: Number($('#preco').value || 0),
+        destaque: $('#destaque').value === 'sim',
+        titulo: $('#titulo').value.trim(),
+        metragem: Number($('#metragem').value || 0),
+        quartos: Number($('#quartos').value || 0),
+        banheiros: Number($('#banheiros').value || 0),
+        vagas: Number($('#vagas').value || 0),
+        condominio: Number($('#condominio').value || 0),
+        cidade: $('#cidade').value.trim(),
+        bairro: $('#bairro').value.trim(),
+        endereco: $('#endereco').value.trim(),
+        descricao: $('#descricao').value.trim(),
+        telefone: $('#telefone').value.trim(),
+        email: $('#email').value.trim(),
+        fotos: [...state.fotosForm],
+        videos: parseVideos($('#videos')?.value || '')
+      };
+      const existente = state.imoveis.find(i => i.id === data.id);
+      const agora = Date.now();
+      if (existente) {
+        Object.assign(existente, data, { atualizadoEm: agora });
+      } else {
+        state.imoveis.push({ ...data, criadoEm: agora, atualizadoEm: agora });
+      }
+      if (!safeSave()) { showToast('Erro ao salvar. Reduza o tamanho das imagens.', 'error'); return; }
+      showToast('Imóvel salvo com sucesso');
+      setView('catalogo');
+      render();
+    });
+
+    // Fotos: seleção, URL e drag-and-drop
+    const drop = $('#dropFotos');
+    const selecionarFotos = $('#selecionarFotos');
+    const fileFotos = $('#fileFotos');
+    const addUrlBtn = $('#addUrlBtn');
+
+    selecionarFotos.addEventListener('click', () => fileFotos.click());
+
+    fileFotos.addEventListener('change', async (e) => {
+      await handleFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('dragover'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+    drop.addEventListener('drop', async (e) => {
+      e.preventDefault(); drop.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files && files.length) await handleFiles(files);
+    });
+
+    addUrlBtn.addEventListener('click', async () => {
+      const url = prompt('Cole a URL da imagem:');
+      if (!url) return;
+      try { new URL(url); state.fotosForm.push(url); renderPreviewFotos(); } catch { alert('URL inválida'); }
+    });
+
+    async function handleFiles(fileList){
+      const max = 5 * 1024 * 1024; // 5MB
+      for (const f of fileList) {
+        if (!f.type.startsWith('image/')) continue;
+        if (f.size > max) { alert(`Arquivo muito grande: ${f.name}`); continue; }
+        const dataUrl = await fileToDataURL(f);
+        state.fotosForm.push(dataUrl);
+      }
+      renderPreviewFotos();
+    }
+    function fileToDataURL(file){
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    }
+
+    function renderPreviewFotos(){
+      const box = $('#previewFotos');
+      box.innerHTML = '';
+      const tpl = $('#fotoThumbTemplate');
+      state.fotosForm.forEach((src, idx) => {
+        const el = tpl.content.cloneNode(true);
+        const img = el.querySelector('img'); img.src = src; img.alt = 'Foto';
+        const rm = el.querySelector('button');
+        rm.addEventListener('click', () => { state.fotosForm.splice(idx,1); renderPreviewFotos(); });
+        box.appendChild(el);
+      });
+    }
+
+    // Importar/Exportar e manutenção
+    const exportarBtn = $('#exportarBtn');
+    const importarInput = $('#importarInput');
+    const atualizarBtn = $('#atualizarBtn');
+    const resetarBtn = $('#resetarBtn');
+
+    exportarBtn.addEventListener('click', () => {
+      if (!state.admin) { alert('Apenas o administrador pode exportar.'); return; }
+      const data = JSON.stringify(state.imoveis, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `imoveis-fcml-negocios-imobiliarios-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    importarInput.addEventListener('change', async (e) => {
+      if (!state.admin) { alert('Apenas o administrador pode importar.'); e.target.value=''; return; }
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const txt = await file.text();
+        const arr = JSON.parse(txt);
+        if (!Array.isArray(arr)) throw new Error('Arquivo inválido');
+        let countNew = 0, countUpd = 0;
+        arr.forEach(obj => {
+          if (!obj || typeof obj !== 'object') return;
+          if (!obj.id) obj.id = uuid();
+          const ex = state.imoveis.find(i => i.id === obj.id);
+          if (ex) { Object.assign(ex, obj); countUpd++; }
+          else { state.imoveis.push(obj); countNew++; }
+        });
+        save(); render(); alert(`Importação concluída. Novos: ${countNew}, Atualizados: ${countUpd}`);
+      } catch (err) {
+        alert('Falha ao importar: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Forçar recarga e reset
+    atualizarBtn.addEventListener('click', () => {
+      if (!state.admin) { alert('Ação restrita ao administrador.'); return; }
+      const url = new URL(location.href);
+      url.searchParams.set('v', Date.now());
+      location.replace(url.toString());
+    });
+
+    resetarBtn.addEventListener('click', () => {
+      if (!state.admin) { alert('Ação restrita ao administrador.'); return; }
+      if (!confirm('Isso irá limpar dados locais (imóveis, logo e contatos) e recarregar. Continuar?')) return;
+      localStorage.removeItem('fcml_imoveis_v1');
+      localStorage.removeItem('imobione_imoveis_v1');
+      localStorage.removeItem('fcml_logo_v1');
+      localStorage.removeItem('fcml_contatos_v1');
+      const url = new URL(location.href);
+      url.searchParams.set('v', Date.now());
+      location.replace(url.toString());
+    });
+
+    // Admin UI
+    const adminBtn = $('#adminBtn');
+    const senhaBtn = $('#senhaBtn');
+
+    adminBtn.addEventListener('click', async () => {
+      if (!state.admin) {
+        const user = prompt('Login do administrador (até 6 caracteres, letras e números):');
+        if (!user) return;
+        const userValid = /^[A-Za-z0-9]{1,6}$/.test(user);
+        if (!userValid) { alert('O login deve ter até 6 caracteres e usar somente letras e números.'); return; }
+        const pwd = prompt('Senha do administrador (até 6 caracteres, apenas letras e números):');
+        if (!pwd) return;
+        const passValid = /^[A-Za-z0-9]{1,6}$/.test(pwd);
+        if (!passValid) { alert('A senha deve ter até 6 caracteres e usar somente letras e números.'); return; }
+        const savedUser = localStorage.getItem(ADMIN_USER_KEY) || 'admin';
+        if (user !== savedUser) { alert('Login incorreto.'); return; }
+        const hash = await sha256Hex(pwd);
+        const savedHash = localStorage.getItem(ADMIN_HASH_KEY);
+        if (hash === savedHash) {
+          state.admin = true;
+          sessionStorage.setItem('fcml_admin', '1');
+          updateAdminUI();
+          alert('Modo administrador ativado.');
+        } else {
+          alert('Senha incorreta.');
+        }
+      } else {
+        if (confirm('Sair do modo administrador?')) {
+          state.admin = false;
+          sessionStorage.removeItem('fcml_admin');
+          updateAdminUI();
+        }
+      }
+    });
+
+    // Modal senha
+    const modalSenha = $('#modalSenha');
+    const adminLogin = $('#adminLogin');
+    const novaSenha = $('#novaSenha');
+    const confirmaSenha = $('#confirmaSenha');
+    const salvarSenha = $('#salvarSenha');
+    const cancelarSenha = $('#cancelarSenha');
+    const senhaErro = $('#senhaErro');
+
+    function abrirModalSenha(){
+      if (!state.admin) { alert('Entre no modo administrador para alterar a conta.'); return; }
+      senhaErro.classList.add('hidden'); senhaErro.textContent = '';
+      adminLogin.value = localStorage.getItem(ADMIN_USER_KEY) || 'admin';
+      novaSenha.value = ''; confirmaSenha.value = '';
+      modalSenha.classList.remove('hidden');
+      modalSenha.classList.add('flex');
+      setTimeout(() => adminLogin.focus(), 0);
+    }
+    function fecharModalSenha(){ modalSenha.classList.add('hidden'); modalSenha.classList.remove('flex'); }
+
+    senhaBtn.addEventListener('click', abrirModalSenha);
+    cancelarSenha.addEventListener('click', fecharModalSenha);
+    modalSenha.addEventListener('click', (e) => { if (e.target === modalSenha) fecharModalSenha(); });
+
+    salvarSenha.addEventListener('click', async () => {
+      const user = (adminLogin.value || '').trim();
+      const s1 = (novaSenha.value || '').trim();
+      const s2 = (confirmaSenha.value || '').trim();
+      const alnum6 = /^[A-Za-z0-9]{1,6}$/;
+      if (!alnum6.test(user)) {
+        senhaErro.textContent = 'O login deve ter até 6 caracteres, usando apenas letras e números.';
+        senhaErro.classList.remove('hidden');
+        return;
+      }
+      if (!alnum6.test(s1)) {
+        senhaErro.textContent = 'A senha deve ter até 6 caracteres, usando apenas letras e números.';
+        senhaErro.classList.remove('hidden');
+        return;
+      }
+      if (s1 !== s2) {
+        senhaErro.textContent = 'As senhas não coincidem.';
+        senhaErro.classList.remove('hidden');
+        return;
+      }
+      const hash = await sha256Hex(s1);
+      localStorage.setItem(ADMIN_USER_KEY, user);
+      localStorage.setItem(ADMIN_HASH_KEY, hash);
+      alert('Conta do administrador atualizada com sucesso.');
+      fecharModalSenha();
+    });
+
+    function updateAdminUI(){
+      const els = Array.from(document.querySelectorAll('.requires-admin'));
+      els.forEach(el => el.classList.toggle('hidden', !state.admin));
+      adminBtn.textContent = state.admin ? '🟢 Admin' : '🔒 Admin';
+      adminBtn.title = state.admin ? 'Sair do modo administrador' : 'Entrar no modo administrador';
+    }
+
+    // Logo: controle de personalização
+    const logoBtn = document.getElementById('logoBtn');
+    const modalLogo = document.getElementById('modalLogo');
+    const logoModoTexto = document.getElementById('logoModoTexto');
+    const logoModoImagem = document.getElementById('logoModoImagem');
+    const logoTextoWrap = document.getElementById('logoTextoWrap');
+    const logoImagemWrap = document.getElementById('logoImagemWrap');
+    const logoTexto = document.getElementById('logoTexto');
+    const logoBg = document.getElementById('logoBg');
+    const logoFg = document.getElementById('logoFg');
+    const logoRadius = document.getElementById('logoRadius');
+    const logoPadX = document.getElementById('logoPadX');
+    const logoFont = document.getElementById('logoFont');
+    const logoFile = document.getElementById('logoFile');
+    const logoSelect = document.getElementById('logoSelect');
+    const logoUrlBtn = document.getElementById('logoUrlBtn');
+    const logoPreview = document.getElementById('logoPreview');
+    const logoImgRadius = document.getElementById('logoImgRadius');
+    const salvarLogo = document.getElementById('salvarLogo');
+    const cancelarLogo = document.getElementById('cancelarLogo');
+
+    // Contatos: controle
+    const contatoBtn = document.getElementById('contatoBtn');
+    const modalContato = document.getElementById('modalContato');
+    const contatoTelefone = document.getElementById('contatoTelefone');
+    const contatoWhats = document.getElementById('contatoWhats');
+    const salvarContato = document.getElementById('salvarContato');
+    const cancelarContato = document.getElementById('cancelarContato');
+    const hdrContatos = document.getElementById('hdrContatos');
+    const hdrPhone = document.getElementById('hdrPhone');
+    const hdrPhoneText = document.getElementById('hdrPhoneText');
+    const hdrWhats = document.getElementById('hdrWhats');
+    const hdrWhatsText = document.getElementById('hdrWhatsText');
+
+    function defaultLogoConfig(){
+      const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='36'><rect width='100%' height='100%' rx='8' fill='#059669'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='16' fill='#ffffff' font-weight='800'>FCML</text></svg>";
+      const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      return { mode: 'imagem', texto: 'FCML', bg: '#059669', fg: '#ffffff', radius: 8, padX: 12, font: 16, imgSrc: dataUrl, imgRadius: 8 };
+    }
+    function loadLogoConfig(){
+      try { const j = localStorage.getItem(LOGO_KEY); return j ? JSON.parse(j) : defaultLogoConfig(); } catch { return defaultLogoConfig(); }
+    }
+    function saveLogoConfig(cfg){ localStorage.setItem(LOGO_KEY, JSON.stringify(cfg)); }
+
+    function applyLogo(cfg){
+      if (!cfg) cfg = loadLogoConfig();
+      LOGO_EL.classList.remove('bg-emerald-600', 'text-white');
+      LOGO_EL.style.backgroundColor = '';
+      LOGO_EL.style.color = '';
+      LOGO_EL.style.borderRadius = '';
+      LOGO_EL.style.paddingInline = '';
+      LOGO_EL.style.fontSize = '';
+      LOGO_EL.innerHTML = '';
+      LOGO_EL.classList.add('inline-flex','items-center','justify-center','font-black','h-9');
+
+      if (cfg.mode === 'imagem' && cfg.imgSrc) {
+        const img = document.createElement('img');
+        img.src = cfg.imgSrc; img.alt = 'Logo';
+        img.style.maxHeight = '36px';
+        img.style.display = 'block';
+        img.style.borderRadius = (cfg.imgRadius||0) + 'px';
+        LOGO_EL.appendChild(img);
+        LOGO_EL.style.backgroundColor = 'transparent';
+        LOGO_EL.style.paddingInline = '0px';
+      } else {
+        LOGO_EL.textContent = cfg.texto || 'FCML';
+        LOGO_EL.style.backgroundColor = cfg.bg || '#059669';
+        LOGO_EL.style.color = cfg.fg || '#ffffff';
+        LOGO_EL.style.borderRadius = (cfg.radius||0) + 'px';
+        LOGO_EL.style.paddingInline = (cfg.padX||12) + 'px';
+        LOGO_EL.style.fontSize = (cfg.font||16) + 'px';
+      }
+    }
+
+    function openLogoModal(){
+      if (!state.admin) { alert('Entre no modo administrador para alterar o logotipo.'); return; }
+      const cfg = loadLogoConfig();
+      // preencher UI
+      logoTexto.value = cfg.texto || 'FCML';
+      logoBg.value = cfg.bg || '#059669';
+      logoFg.value = cfg.fg || '#ffffff';
+      logoRadius.value = String(cfg.radius ?? 8);
+      logoPadX.value = String(cfg.padX ?? 12);
+      logoFont.value = String(cfg.font ?? 16);
+      logoImgRadius.value = String(cfg.imgRadius ?? 8);
+      logoPreview.src = cfg.imgSrc || '';
+      setLogoMode(cfg.mode || 'texto');
+      modalLogo.classList.remove('hidden');
+      modalLogo.classList.add('flex');
+    }
+    function closeLogoModal(){ modalLogo.classList.add('hidden'); modalLogo.classList.remove('flex'); }
+
+    function setLogoMode(mode){
+      if (mode === 'imagem') {
+        logoTextoWrap.classList.add('hidden');
+        logoImagemWrap.classList.remove('hidden');
+        logoModoTexto.classList.remove('bg-emerald-50','dark:bg-emerald-900/20');
+        logoModoImagem.classList.add('bg-emerald-50','dark:bg-emerald-900/20');
+      } else {
+        logoTextoWrap.classList.remove('hidden');
+        logoImagemWrap.classList.add('hidden');
+        logoModoImagem.classList.remove('bg-emerald-50','dark:bg-emerald-900/20');
+        logoModoTexto.classList.add('bg-emerald-50','dark:bg-emerald-900/20');
+      }
+      modalLogo.dataset.mode = mode;
+    }
+
+    logoBtn.addEventListener('click', openLogoModal);
+    cancelarLogo.addEventListener('click', closeLogoModal);
+    modalLogo.addEventListener('click', (e) => { if (e.target === modalLogo) closeLogoModal(); });
+
+    logoModoTexto.addEventListener('click', () => setLogoMode('texto'));
+    logoModoImagem.addEventListener('click', () => setLogoMode('imagem'));
+
+    logoSelect.addEventListener('click', () => logoFile.click());
+    logoFile.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      if (!f.type.startsWith('image/')) { alert('Selecione uma imagem.'); return; }
+      const dataUrl = await fileToDataURL(f);
+      logoPreview.src = dataUrl;
+    });
+    logoUrlBtn.addEventListener('click', () => {
+      const url = prompt('Cole a URL do logotipo:');
+      if (!url) return;
+      try { new URL(url); logoPreview.src = url; } catch { alert('URL inválida'); }
+    });
+
+    // Atualizar preview em tempo real
+    ;[logoTexto, logoBg, logoFg, logoRadius, logoPadX, logoFont].forEach(inp => {
+      if (!inp) return;
+      inp.addEventListener('input', () => {
+        if ((modalLogo.dataset.mode || 'texto') !== 'texto') return;
+        const cfg = { mode: 'texto', texto: logoTexto.value, bg: logoBg.value, fg: logoFg.value, radius: Number(logoRadius.value), padX: Number(logoPadX.value), font: Number(logoFont.value) };
+        applyLogo(cfg);
+      });
+    });
+    logoImgRadius.addEventListener('input', () => {
+      if ((modalLogo.dataset.mode || 'texto') !== 'imagem') return;
+      const cfg = loadLogoConfig();
+      const imgSrc = logoPreview.src || cfg.imgSrc || '';
+      applyLogo({ mode: 'imagem', imgSrc, imgRadius: Number(logoImgRadius.value) });
+    });
+
+    salvarLogo.addEventListener('click', () => {
+      const mode = modalLogo.dataset.mode || 'texto';
+      if (mode === 'imagem') {
+        const imgSrc = logoPreview.src || '';
+        if (!imgSrc) { alert('Selecione um arquivo de imagem ou informe uma URL.'); return; }
+        const cfg = loadLogoConfig();
+        const novo = { ...cfg, mode: 'imagem', imgSrc, imgRadius: Number(logoImgRadius.value) };
+        saveLogoConfig(novo);
+        applyLogo(novo);
+      } else {
+        const novo = { mode: 'texto', texto: logoTexto.value || 'FCML', bg: logoBg.value || '#059669', fg: logoFg.value || '#ffffff', radius: Number(logoRadius.value||8), padX: Number(logoPadX.value||12), font: Number(logoFont.value||16), imgSrc: '', imgRadius: Number(logoImgRadius.value||8) };
+        saveLogoConfig(novo);
+        applyLogo(novo);
+      }
+      closeLogoModal();
+    });
+
+    // Contatos: persistência e UI
+    function loadContatos(){
+      try { const j = localStorage.getItem(CONTATOS_KEY); return j ? JSON.parse(j) : { telefone: '', whatsapp: '' }; } catch { return { telefone: '', whatsapp: '' }; }
+    }
+    function saveContatos(data){ localStorage.setItem(CONTATOS_KEY, JSON.stringify(data)); }
+    function onlyDigits(s){ return (s||'').replace(/\D+/g,''); }
+    function applyContatos(){
+      const cfg = loadContatos();
+      const hasPhone = (cfg.telefone||'').trim() !== '';
+      const hasWhats = (cfg.whatsapp||'').trim() !== '';
+      hdrContatos.classList.toggle('hidden', !hasPhone && !hasWhats);
+      if (hasPhone){
+        const raw = cfg.telefone.trim();
+        hdrPhoneText.textContent = raw;
+        hdrPhone.href = `tel:${onlyDigits(raw)}`;
+        hdrPhone.classList.remove('hidden');
+      } else {
+        hdrPhone.classList.add('hidden');
+      }
+      if (hasWhats){
+        const raw = cfg.whatsapp.trim();
+        hdrWhatsText.textContent = raw;
+        const num = onlyDigits(raw);
+        hdrWhats.href = `https://wa.me/${num}`;
+        hdrWhats.classList.remove('hidden');
+      } else {
+        hdrWhats.classList.add('hidden');
+      }
+    }
+
+    function openContatoModal(){
+      if (!state.admin) { alert('Entre no modo administrador para alterar os contatos.'); return; }
+      const cfg = loadContatos();
+      contatoTelefone.value = cfg.telefone || '';
+      contatoWhats.value = cfg.whatsapp || '';
+      modalContato.classList.remove('hidden');
+      modalContato.classList.add('flex');
+      setTimeout(() => contatoTelefone.focus(), 0);
+    }
+    function closeContatoModal(){ modalContato.classList.add('hidden'); modalContato.classList.remove('flex'); }
+
+    contatoBtn.addEventListener('click', openContatoModal);
+    cancelarContato.addEventListener('click', closeContatoModal);
+    modalContato.addEventListener('click', (e) => { if (e.target === modalContato) closeContatoModal(); });
+    salvarContato.addEventListener('click', () => {
+      const tel = (contatoTelefone.value||'').trim();
+      const whats = (contatoWhats.value||'').trim();
+      saveContatos({ telefone: tel, whatsapp: whats });
+      applyContatos();
+      closeContatoModal();
+    });
+
+    // Inicialização
+    document.getElementById('anoAtual').textContent = new Date().getFullYear();
+    state.imoveis = load();
+    seedIfEmpty();
+    updateTabsUI();
+
+    // Popular seletor de existentes
+    function popularSelecionarExistente(){
+      const sel = document.getElementById('selecionarExistente');
+      if (!sel) return;
+      const atual = sel.value;
+      sel.innerHTML = '<option value="">Novo imóvel</option>' + state.imoveis.map(i => {
+        const label = `${i.titulo || i.tipo || 'Imóvel'} — ${i.cidade || ''} ${i.bairro ? '• ' + i.bairro : ''}`.trim();
+        return `<option value="${i.id}">${label}</option>`;
+      }).join('');
+      if (atual) sel.value = atual;
+    }
+
+    // Eventos do seletor e carregamento por ID
+    document.addEventListener('change', (e) => {
+      const sel = e.target.closest('#selecionarExistente');
+      if (sel) {
+        const id = sel.value;
+        if (!id) { initFormNovo(); return; }
+        const im = state.imoveis.find(x => x.id === id);
+        if (im) carregarNoFormulario(im);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('#carregarPorId');
+      if (btn) {
+        const id = (document.getElementById('buscarPorId')?.value || '').trim();
+        if (!id) { alert('Cole um ID válido.'); return; }
+        const im = state.imoveis.find(x => x.id === id);
+        if (im) carregarNoFormulario(im); else alert('ID não encontrado.');
+      }
+    });
+
+    // Admin init
+    (async () => {
+      await ensureDefaultAdminHash();
+      state.admin = sessionStorage.getItem('fcml_admin') === '1';
+      updateAdminUI();
+      // Aplica logotipo salvo e contatos
+      applyLogo(loadLogoConfig());
+      applyContatos();
+      render();
+      // Popular seletor após render inicial
+      popularSelecionarExistente();
+    })();
+  </script>
+</body>
+</html>
